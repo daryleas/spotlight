@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Virtual environments
+.venv/
+venv/
+env/
+envs/
+
+# Conda
+.conda/
+
+# PyInstaller
+build/
+dist/
+*.spec
+
+# Íconos generados (se regeneran con create_icon.py)
+spotlight.ico
+
+# Logs
+*.log
+error.log
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Claude Code
+.claude/
