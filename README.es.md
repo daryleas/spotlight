@@ -6,7 +6,7 @@
 
 > **Spotlight de pantalla ligero para Windows. Sin bloatware, sin recolección de datos.**
 
-🇬🇧 [Read in English](README.md)
+🌐 [spotlight-pi-gold.vercel.app/es](https://spotlight-pi-gold.vercel.app/es) &nbsp;·&nbsp; 🇬🇧 [Read in English](README.md)
 
 ---
 
@@ -37,10 +37,10 @@ Spotlight está construido alrededor de dos ideas:
 
 | Acción                   | Cómo                                 |
 | ------------------------ | ------------------------------------ |
-| Activar / desactivar     | Click izquierdo en el ícono del tray |
+| Activar / desactivar     | Clic izquierdo en el ícono de la bandeja |
 | Desactivar               | `Esc`                                |
 | Cambiar tamaño           | `Alt + Scroll`                       |
-| Cerrar                   | Click derecho → Salir                |
+| Cerrar                   | Clic derecho → Salir                |
 
 ## Instalación
 
@@ -54,7 +54,7 @@ No requiere Python. Solo descarga y ejecuta.
 4. Clic izquierdo en el ícono para activar / desactivar el spotlight
 
 <p align="center">
-  <img src="docs/tray.es.png" alt="Doble clic en Spotlight.exe, click en el ícono de la bandeja y Salir para cerrar" width="520"/>
+  <img src="docs/tray.es.png" alt="Doble clic en Spotlight.exe, clic en el ícono de la bandeja y Salir para cerrar" width="520"/>
 </p>
 
 ### Opción B — Ejecutar desde el código fuente

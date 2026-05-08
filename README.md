@@ -6,7 +6,7 @@
 
 > **Lightweight screen spotlight for Windows. No bloat, no data collection.**
 
-🇪🇸 [Leer en Español](README.es.md)
+🌐 [spotlight-pi-gold.vercel.app](https://spotlight-pi-gold.vercel.app) &nbsp;·&nbsp; 🇪🇸 [Leer en Español](README.es.md)
 
 ---
 
