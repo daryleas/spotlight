@@ -30,6 +30,9 @@ error.log
 Thumbs.db
 desktop.ini
 
+# Raw screenshot drops (canonical copies live in docs/ and web/assets/)
+SS_spotlight*.png
+
 # IDE
 .vscode/
 .idea/
@@ -37,3 +40,12 @@ desktop.ini
 
 # Claude Code
 .claude/
+
+# Design system docs (internal — not deployed)
+brand/
+
+# Video promo (dev tool — not deployed)
+promo/
+
+# web/ is intentionally tracked — Vercel deploys from it.
+# Do NOT add web/ here.

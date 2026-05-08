@@ -1,0 +1,843 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0a0a0a">
+  <title>Spotlight — Follow the cursor</title>
+  <meta name="description" content="A Windows utility that dims the screen and puts a spotlight around your cursor. Free. No installer. No account.">
+  <meta property="og:title" content="Spotlight — Follow the cursor">
+  <meta property="og:description" content="Dim the screen. Draw a circle. Get out of the way. A free Windows utility. No installer, no account.">
+  <meta property="og:type" content="website">
+
+  <link rel="icon" type="image/png" href="assets/icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+/* ─── Brand tokens (Spotlight Brand Book v1.0) ──────────────────────────── */
+:root {
+  --bg:     #0a0a0a;
+  --bg-2:   #111111;
+  --ink:    #f5f5f4;
+  --ink-2:  #a8a29e;
+  --ink-3:  #57534e;
+  --line:   #1f1f1f;
+  --line-2: #2a2a2a;
+  --amber:  #f59e0b;
+  --ring:   #ffffff;
+
+  --font:   'Inter', system-ui, sans-serif;
+  --mono:   'JetBrains Mono', monospace;
+  --max-w:  1160px;
+  --pad:    clamp(20px, 5vw, 80px);
+}
+
+/* ─── Reset ──────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'ss01', 'cv11';
+  line-height: 1.5;
+}
+a { color: inherit; text-decoration: none; }
+img { max-width: 100%; display: block; }
+code {
+  font-family: var(--mono);
+  font-size: 0.92em;
+  color: var(--ink);
+}
+
+/* ─── Layout ─────────────────────────────────────────────────────────────── */
+.container {
+  max-width: var(--max-w);
+  margin-inline: auto;
+  padding-inline: var(--pad);
+}
+
+/* ─── Eyebrow label (JetBrains Mono — brand book chrome style) ──────────── */
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--ink-3);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.eyebrow .dot { color: var(--amber); margin-right: 8px; }
+
+/* ─── Buttons ────────────────────────────────────────────────────────────── */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--amber);
+  color: #1a1102;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 11px 20px;
+  border-radius: 4px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transition: opacity 0.15s;
+  white-space: nowrap;
+}
+.btn-primary:hover { opacity: 0.85; }
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line-2);
+  color: var(--ink-2);
+  font-family: var(--mono);
+  font-size: 13px;
+  padding: 11px 20px;
+  border-radius: 4px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transition: border-color 0.15s, color 0.15s;
+  white-space: nowrap;
+}
+.btn-ghost:hover { border-color: var(--ink-3); color: var(--ink); }
+
+/* Language switcher */
+.lang-switch {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-3);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border: 1px solid var(--line);
+  padding: 5px 10px;
+  border-radius: 4px;
+  transition: color 0.15s, border-color 0.15s;
+}
+.lang-switch:hover { color: var(--ink-2); border-color: var(--line-2); }
+
+/* ─── Nav ────────────────────────────────────────────────────────────────── */
+nav {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(10,10,10,0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+.nav-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 60px;
+  max-width: var(--max-w);
+  margin-inline: auto;
+  padding-inline: var(--pad);
+}
+.nav-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.nav-brand img { width: 22px; height: 22px; filter: invert(1); }
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+.nav-link {
+  font-size: 14px;
+  color: var(--ink-2);
+  transition: color 0.15s;
+}
+.nav-link:hover { color: var(--ink); }
+
+/* ─── Hero ───────────────────────────────────────────────────────────────── */
+#hero {
+  padding: clamp(72px, 10vw, 128px) 0 clamp(60px, 8vw, 96px);
+}
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 80px;
+  align-items: center;
+}
+.hero-tag { margin-bottom: 24px; }
+.hero-h1 {
+  font-size: clamp(48px, 5.5vw, 84px);
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+  margin-bottom: 22px;
+}
+.hero-h1 strong { font-weight: 600; }
+.hero-desc {
+  font-size: clamp(16px, 1.4vw, 19px);
+  font-weight: 300;
+  color: var(--ink-2);
+  line-height: 1.65;
+  max-width: 460px;
+  margin-bottom: 36px;
+}
+.hero-cta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.hero-cta .btn-primary { font-size: 14px; padding: 14px 24px; }
+.hero-meta {
+  margin-top: 18px;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-3);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* ─── Hero screenshot (right column) ─────────────────────────────────────── */
+.hero-shot {
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  display: block;
+}
+
+/* ─── Demo section ───────────────────────────────────────────────────────── */
+#demo {
+  padding: clamp(56px, 7vw, 96px) 0;
+  border-top: 1px solid var(--line);
+}
+.demo-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 80px;
+  align-items: center;
+}
+.demo-copy h2 {
+  font-size: clamp(30px, 3.5vw, 48px);
+  font-weight: 300;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  margin: 16px 0 18px;
+}
+.demo-copy h2 strong { font-weight: 600; }
+.demo-copy p {
+  font-size: 17px;
+  font-weight: 300;
+  color: var(--ink-2);
+  line-height: 1.65;
+  margin-bottom: 12px;
+}
+.demo-copy .controls {
+  margin-top: 20px;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--ink-3);
+  letter-spacing: 0.1em;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.demo-copy .controls span { display: block; }
+
+.demo-frame {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--bg-2);
+}
+.demo-frame img { width: 100%; }
+
+/* ─── Steps ──────────────────────────────────────────────────────────────── */
+#steps {
+  padding: clamp(56px, 7vw, 96px) 0;
+  border-top: 1px solid var(--line);
+}
+.steps-head {
+  text-align: center;
+  margin-bottom: 56px;
+}
+.steps-head h2 {
+  font-size: clamp(30px, 3.5vw, 48px);
+  font-weight: 300;
+  letter-spacing: -0.025em;
+  margin-top: 14px;
+}
+.steps-head h2 strong { font-weight: 600; }
+
+.steps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  /* Brand book: hairline grid lines between items */
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+}
+.step {
+  background: var(--bg);
+  padding: 44px 36px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.step-num {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--amber);
+  letter-spacing: 0.16em;
+}
+.step-title {
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.step-desc {
+  font-size: 15px;
+  font-weight: 300;
+  color: var(--ink-2);
+  line-height: 1.65;
+  flex: 1;
+}
+.step-code {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-3);
+  letter-spacing: 0.08em;
+  margin-top: 4px;
+}
+
+/* SmartScreen tip inside step 02 */
+.step-tip {
+  margin-top: 8px;
+  padding: 12px 16px;
+  background: var(--bg-2);
+  border-left: 2px solid var(--line-2);
+  border-radius: 0 3px 3px 0;
+  font-size: 13px;
+  font-weight: 300;
+  color: var(--ink-3);
+  line-height: 1.6;
+}
+.step-tip strong { color: var(--ink-2); font-weight: 400; }
+
+/* ─── Features ───────────────────────────────────────────────────────────── */
+#features {
+  padding: clamp(56px, 7vw, 96px) 0;
+  border-top: 1px solid var(--line);
+}
+.features-head { margin-bottom: 40px; }
+.features-head h2 {
+  font-size: clamp(30px, 3.5vw, 48px);
+  font-weight: 300;
+  letter-spacing: -0.025em;
+  margin-top: 14px;
+}
+.features-head h2 strong { font-weight: 600; }
+
+/* Brand book: bg-2 (#111111), line (#1f1f1f) border, 4px radius */
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+.feature-card {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 40px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  transition: border-color 0.2s;
+}
+.feature-card:hover { border-color: var(--line-2); }
+.feature-icon { font-size: 36px; line-height: 1; }
+.feature-title {
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.feature-desc {
+  font-size: 15px;
+  font-weight: 300;
+  color: var(--ink-2);
+  line-height: 1.65;
+  flex: 1;
+}
+.feature-specs { margin-top: 12px; }
+.spec-row {
+  display: grid;
+  grid-template-columns: 100px 1fr;
+  gap: 12px;
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+  color: var(--ink-3);
+}
+.spec-row .k { letter-spacing: 0.08em; text-transform: uppercase; }
+.spec-row .v { color: var(--ink-2); }
+
+/* ─── Trust ──────────────────────────────────────────────────────────────── */
+#trust {
+  padding: clamp(56px, 7vw, 96px) 0;
+  border-top: 1px solid var(--line);
+}
+.trust-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 80px;
+  align-items: start;
+}
+.trust-copy h2 {
+  font-size: clamp(28px, 3vw, 44px);
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  margin: 14px 0 18px;
+}
+.trust-copy h2 strong { font-weight: 600; }
+.trust-copy p {
+  font-size: 15px;
+  font-weight: 300;
+  color: var(--ink-2);
+  line-height: 1.7;
+  margin-bottom: 24px;
+}
+
+/* Security audit table — matches brand book meta-row style */
+.trust-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.trust-table tr { border-top: 1px solid var(--line-2); }
+.trust-table tr:last-child { border-bottom: 1px solid var(--line-2); }
+.trust-table td {
+  padding: 13px 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  vertical-align: top;
+}
+.trust-table .k {
+  color: var(--ink-3);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  width: 120px;
+  padding-right: 20px;
+}
+.trust-table .v { color: var(--ink-2); line-height: 1.5; }
+
+/* Antivirus callout — amber left border, important UX for non-technical users */
+.av-callout {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--amber);
+  border-radius: 4px;
+  padding: 28px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.av-callout-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.av-callout p {
+  font-size: 15px;
+  font-weight: 300;
+  color: var(--ink-2);
+  line-height: 1.65;
+}
+.av-callout a {
+  align-self: flex-start;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--amber);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: opacity 0.15s;
+}
+.av-callout a:hover { opacity: 0.7; }
+
+/* ─── Final CTA band ─────────────────────────────────────────────────────── */
+#final-cta {
+  padding: clamp(72px, 9vw, 112px) 0;
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+#final-cta .wordmark {
+  font-size: clamp(48px, 6vw, 88px);
+  font-weight: 200;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  margin-bottom: 20px;
+}
+#final-cta .wordmark strong { font-weight: 600; }
+#final-cta .tagline {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--ink-3);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  margin-bottom: 44px;
+}
+#final-cta .cta-group {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+#final-cta .btn-primary { font-size: 14px; padding: 14px 28px; }
+
+/* ─── Footer ─────────────────────────────────────────────────────────────── */
+footer {
+  border-top: 1px solid var(--line);
+  padding: 40px 0;
+}
+.footer-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.footer-brand img { width: 18px; filter: invert(1); }
+.footer-meta {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-3);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-align: right;
+  line-height: 1.8;
+}
+.footer-meta a { transition: color 0.15s; }
+.footer-meta a:hover { color: var(--ink-2); }
+
+/* ─── Responsive ─────────────────────────────────────────────────────────── */
+@media (max-width: 860px) {
+  .hero-grid   { grid-template-columns: 1fr; gap: 48px; }
+  .demo-grid   { grid-template-columns: 1fr; gap: 40px; }
+  .steps-grid  { grid-template-columns: 1fr; }
+  .features-grid { grid-template-columns: 1fr; }
+  .trust-grid  { grid-template-columns: 1fr; gap: 48px; }
+}
+@media (max-width: 560px) {
+  .footer-inner { flex-direction: column; gap: 20px; text-align: center; }
+  .footer-meta  { text-align: center; }
+  .nav-links .nav-link { display: none; }
+}
+</style>
+</head>
+
+<body>
+
+<!-- ═══════════════════════════════════════════════════════ NAV ═══════════ -->
+<nav>
+  <div class="nav-inner">
+    <a href="/" class="nav-brand">
+      <img src="assets/icon.png" alt="Spotlight icon">
+      Spotlight
+    </a>
+    <div class="nav-links">
+      <a href="#features" class="nav-link">Features</a>
+      <a href="#steps"    class="nav-link">Install</a>
+      <a href="https://github.com/daryleas/spotlight" target="_blank" rel="noopener" class="nav-link">GitHub</a>
+      <a href="/es" class="lang-switch">ES</a>
+      <a href="https://github.com/daryleas/spotlight/releases/latest/download/Spotlight.exe" class="btn-primary">↓ Download</a>
+    </div>
+  </div>
+</nav>
+
+<main>
+
+<!-- ═══════════════════════════════════════════════════════ HERO ══════════ -->
+<section id="hero">
+  <div class="container">
+    <div class="hero-grid">
+
+      <!-- Left: copy -->
+      <div>
+        <p class="eyebrow hero-tag"><span class="dot">·</span>Windows · Free · ~46 MB</p>
+        <h1 class="hero-h1">Follow the <strong>cursor.</strong></h1>
+        <p class="hero-desc">
+          A minimal Windows utility that dims the screen and puts a spotlight
+          around your pointer — so your audience always knows where to look.
+        </p>
+        <div class="hero-cta">
+          <a href="https://github.com/daryleas/spotlight/releases/latest/download/Spotlight.exe"
+             class="btn-primary">↓ Download for Windows</a>
+          <a href="https://github.com/daryleas/spotlight" target="_blank" rel="noopener"
+             class="btn-ghost">View source →</a>
+        </div>
+        <p class="hero-meta">No installer · No account · No background process</p>
+      </div>
+
+      <!-- Right: real screenshot — spotlight active on moonlit desktop -->
+      <img
+        src="assets/screenshot-desktop.png"
+        alt="Spotlight active on a moonlit Windows desktop — the screen is dimmed and a circle of light surrounds the cursor"
+        class="hero-shot"
+      >
+
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ DEMO ══════════ -->
+<section id="demo">
+  <div class="container">
+    <div class="demo-grid">
+
+      <div class="demo-copy">
+        <p class="eyebrow"><span class="dot">·</span>How it looks</p>
+        <h2>Any screen.<br><strong>One click. Done.</strong></h2>
+        <p>
+          Spotlight works on top of anything — browser, editor, slide deck,
+          video call. The dim overlay and white ring appear instantly.
+          Move your cursor and the spotlight follows.
+        </p>
+        <div class="controls">
+          <span>Left-click tray icon → Toggle on / off</span>
+          <span>Alt + Scroll → Resize the circle</span>
+          <span>Esc → Deactivate instantly</span>
+        </div>
+      </div>
+
+      <!-- Real screenshot — spotlight in use over GitHub in Chrome -->
+      <div class="demo-frame">
+        <img src="assets/screenshot-github.png"
+             alt="Spotlight active in a Chrome browser window — the GitHub repo page is dimmed with a circle of light around the Spotlight icon">
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ STEPS ═════════ -->
+<section id="steps">
+  <div class="container">
+    <div class="steps-head">
+      <p class="eyebrow"><span class="dot">·</span>Setup</p>
+      <h2>Up and running in <strong>30 seconds.</strong></h2>
+    </div>
+
+    <div class="steps-grid">
+
+      <div class="step">
+        <span class="step-num">01 ―</span>
+        <div class="step-title">Download</div>
+        <p class="step-desc">
+          Download <code>Spotlight.exe</code> from GitHub Releases.
+          No installer. Single file, around 46 MB. Just save it anywhere — your Desktop is fine.
+        </p>
+        <p class="step-code">↓ Spotlight.exe · ~46 MB · Windows 10 / 11</p>
+      </div>
+
+      <div class="step">
+        <span class="step-num">02 ―</span>
+        <div class="step-title">Run</div>
+        <p class="step-desc">
+          Double-click <code>Spotlight.exe</code>. A tray icon will appear in the
+          bottom-right corner of your taskbar (you may need to click the <code>^</code> arrow to find it).
+        </p>
+        <div class="step-tip">
+          <strong>Windows may show a SmartScreen prompt.</strong> Click
+          <em>More info</em> → <em>Run anyway</em>. This appears for any unsigned app
+          downloaded from the internet. Spotlight is open source — you can read every line.
+        </div>
+      </div>
+
+      <div class="step">
+        <span class="step-num">03 ―</span>
+        <div class="step-title">Click</div>
+        <p class="step-desc">
+          Left-click the tray icon to activate. Your screen dims and a circle of light
+          follows your cursor. Click again or press <code>Esc</code> to turn it off.
+        </p>
+        <p class="step-code">Alt + Scroll to resize · Right-click → Quit to exit</p>
+      </div>
+
+    </div>
+
+    <!-- Tray workflow reference — full-width, below steps -->
+    <div style="margin-top:32px; border:1px solid var(--line); border-radius:6px; overflow:hidden;">
+      <img src="assets/tray.en.png"
+           alt="Visual guide: run Spotlight.exe, left-click the tray icon to activate, right-click to quit"
+           style="width:100%; display:block;">
+    </div>
+
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ FEATURES ══════ -->
+<section id="features">
+  <div class="container">
+    <div class="features-head">
+      <p class="eyebrow"><span class="dot">·</span>Why Spotlight</p>
+      <h2>A tool, not a <strong>product.</strong></h2>
+    </div>
+
+    <div class="features-grid">
+
+      <div class="feature-card">
+        <div class="feature-icon">🪶</div>
+        <div class="feature-title">Lightweight</div>
+        <p class="feature-desc">
+          A single executable. No installation wizard, no background service,
+          no auto-start entry, no bloat. Only runs when you open it.
+        </p>
+        <div class="feature-specs">
+          <div class="spec-row"><span class="k">Size</span>    <span class="v">≈ 46 MB</span></div>
+          <div class="spec-row"><span class="k">Service</span> <span class="v">None</span></div>
+          <div class="spec-row"><span class="k">Startup</span> <span class="v">Never auto-starts</span></div>
+        </div>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon">🔒</div>
+        <div class="feature-title">Private</div>
+        <p class="feature-desc">
+          100% offline. Zero network requests, zero telemetry, zero analytics.
+          No account, no login, no data ever leaves your machine.
+        </p>
+        <div class="feature-specs">
+          <div class="spec-row"><span class="k">Network</span> <span class="v">Zero requests</span></div>
+          <div class="spec-row"><span class="k">Data</span>    <span class="v">Nothing collected</span></div>
+          <div class="spec-row"><span class="k">Account</span> <span class="v">Not required</span></div>
+        </div>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon">🔦</div>
+        <div class="feature-title">Smart</div>
+        <p class="feature-desc">
+          Three controls. No menus, no settings panels, no configuration files.
+          Resize the spotlight on the fly — it just works.
+        </p>
+        <div class="feature-specs">
+          <div class="spec-row"><span class="k">Toggle</span>  <span class="v">Tray icon click</span></div>
+          <div class="spec-row"><span class="k">Resize</span>  <span class="v">Alt + Scroll</span></div>
+          <div class="spec-row"><span class="k">Deactivate</span><span class="v">Esc</span></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ TRUST ═════════ -->
+<section id="trust">
+  <div class="container">
+    <div class="trust-grid">
+
+      <!-- Left: open source + audit table -->
+      <div class="trust-copy">
+        <p class="eyebrow"><span class="dot">·</span>Security</p>
+        <h2>Fully open source.<br><strong>Zero surprises.</strong></h2>
+        <p>
+          Every line of Spotlight's code is public on GitHub under the MIT license.
+          Read it before you run it. Here's exactly what it does and doesn't do:
+        </p>
+        <table class="trust-table">
+          <tr>
+            <td class="k">Keyboard</td>
+            <td class="v">Detects Esc and Alt only. Nothing is stored or transmitted.</td>
+          </tr>
+          <tr>
+            <td class="k">Mouse</td>
+            <td class="v">Reads scroll delta while Alt is held. No cursor positions are logged.</td>
+          </tr>
+          <tr>
+            <td class="k">Network</td>
+            <td class="v">Zero connections. Ever.</td>
+          </tr>
+          <tr>
+            <td class="k">Disk</td>
+            <td class="v">No writes during normal operation.</td>
+          </tr>
+        </table>
+      </div>
+
+      <!-- Right: antivirus callout — critical for non-technical users -->
+      <div>
+        <div class="av-callout">
+          <div class="av-callout-title">
+            <span>⚠</span>
+            Your antivirus might flag Spotlight
+          </div>
+          <p>
+            Some antivirus tools flag Spotlight as suspicious because it uses
+            <code>SetWindowsHookEx</code> — the same low-level Windows API that
+            keyloggers use to intercept input. Spotlight uses it only to detect
+            <code>Esc</code> and <code>Alt</code> for resizing.
+          </p>
+          <p>
+            This is a <strong>false positive</strong>. Since Spotlight is fully open source,
+            you can read every line of code before you run it. No obfuscation, no surprises.
+          </p>
+          <a href="https://github.com/daryleas/spotlight/blob/main/spotlight.py"
+             target="_blank" rel="noopener">Read the source code →</a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ FINAL CTA ═════ -->
+<section id="final-cta">
+  <div class="container">
+    <div class="wordmark"><strong>Spot</strong>light</div>
+    <p class="tagline">One thing. Done well.</p>
+    <div class="cta-group">
+      <a href="https://github.com/daryleas/spotlight/releases/latest/download/Spotlight.exe"
+         class="btn-primary">↓ Download for Windows · Free</a>
+      <a href="https://github.com/daryleas/spotlight" target="_blank" rel="noopener"
+         class="btn-ghost">GitHub →</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ═══════════════════════════════════════════════════════ FOOTER ════════ -->
+<footer>
+  <div class="container">
+    <div class="footer-inner">
+      <a href="/" class="footer-brand">
+        <img src="assets/icon.png" alt="">
+        Spotlight
+      </a>
+      <div class="footer-meta">
+        <div>MIT License · Free forever · Windows 10 / 11</div>
+        <div><a href="https://github.com/daryleas/spotlight" target="_blank" rel="noopener">github.com/daryleas/spotlight</a></div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
